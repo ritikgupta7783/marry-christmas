@@ -14,7 +14,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.35;
 
-scene.add(new THREE.AmbientLight(0x8da9c9, 1.25));
+const ambient = new THREE.AmbientLight(0x8da9c9, 1.25); scene.add(ambient);
 const key = new THREE.DirectionalLight(0xffe7bf, 3.2); key.position.set(-7, 12, 8); scene.add(key);
 const rim = new THREE.PointLight(0x35d9c4, 100, 35); rim.position.set(7, 5, -5); scene.add(rim);
 const warm = new THREE.PointLight(0xffa83d, 85, 28); warm.position.set(-6, 3, 5); scene.add(warm);
@@ -114,6 +114,7 @@ ring.rotation.x = Math.PI / 2; ring.position.y = -.86; scene.add(ring);
 const clock = new THREE.Clock();
 const pointer = new THREE.Vector2();
 let targetX = 0, targetY = 0, zoom = 19.5, burst = 0;
+const revealState = { value: 1 };
 const raycaster = new THREE.Raycaster();
 const flashLights = [];
 function magicBurst() {
@@ -130,14 +131,21 @@ window.addEventListener('keydown', e => { if (e.code === 'Space') magicBurst(); 
 const clockStart = performance.now();
 function animate() {
   requestAnimationFrame(animate);
-  const t = clock.getElapsedTime(), dt = Math.min(clock.getDelta(), .04);
+  const dt = Math.min(clock.getDelta(), .04), t = clock.elapsedTime;
   tree.rotation.y = t * .105;
   tree.rotation.x += (targetY - tree.rotation.x) * .018;
   tree.position.x += (targetX - tree.position.x) * .018;
   star.rotation.y = Math.sin(t * .8) * .28;
   star.rotation.z = Math.sin(t * 1.2) * .08;
-  star.scale.setScalar(1 + Math.sin(t * 2.1) * .055);
-  bulbs.forEach((b, i) => { b.material.emissiveIntensity = b.userData.base + (Math.sin(t * 3.1 + b.userData.phase) + 1) * 1.3; });
+  star.scale.setScalar(revealState.value * (1 + Math.sin(t * 2.1) * .055));
+  ambient.intensity = .12 + revealState.value * 1.13;
+  key.intensity = .12 + revealState.value * 3.08;
+  rim.intensity = revealState.value * 100;
+  warm.intensity = revealState.value * 85;
+  treeGlow.intensity = revealState.value * (58 + Math.sin(t * 1.8) * 12);
+  starLight.intensity = revealState.value * 95;
+  tree.scale.setScalar(Math.max(.001, revealState.value));
+  bulbs.forEach((b, i) => { b.material.emissiveIntensity = revealState.value * (b.userData.base + (Math.sin(t * 3.1 + b.userData.phase) + 1) * 1.3); });
   ornaments.forEach((o, i) => { o.rotation.y = t * (.35 + i % 5 * .08); });
   const p = snow.geometry.attributes.position;
   for (let i = 0; i < snowCount; i++) {
@@ -148,14 +156,27 @@ function animate() {
   p.needsUpdate = true;
   dust.rotation.y = t * .035;
   ring.material.opacity = .3 + Math.sin(t * 1.6) * .12;
-  treeGlow.intensity = 58 + Math.sin(t * 1.8) * 12;
+  // Tree glow is driven by the cinematic reveal above.
   camera.position.z += (zoom - camera.position.z) * .035;
   camera.lookAt(0, 4.4, 0);
   renderer.render(scene, camera);
 }
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); }
+function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); }
 window.addEventListener('resize', resize);
-gsap.from(camera.position, { y: 10, z: 29, duration: 3.2, ease: 'power3.out' });
-gsap.from(tree.scale, { x: .72, y: .72, z: .72, duration: 2.5, ease: 'elastic.out(1, .65)' });
-gsap.fromTo('.intro', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1.8, delay: 1.2 });
+// A repeatable 10-second vertical-film sequence. Start recording, then let it loop.
+revealState.value = 0;
+tree.scale.setScalar(.001);
+star.scale.setScalar(.001);
+camera.position.set(0, 5.4, 22.5);
+const reel = gsap.timeline({ repeat: -1, repeatDelay: .15 });
+reel.set('.hook', { autoAlpha: 1, y: 0 }, 0);
+reel.set('.outro', { autoAlpha: 0, y: 12 }, 0);
+reel.to('.hook', { autoAlpha: 0, y: -12, duration: .45, ease: 'power2.in' }, 1.35);
+reel.to(revealState, { value: 1, duration: 2.25, ease: 'power3.out' }, 1.05);
+reel.to(camera.position, { y: 4.9, z: 18.2, duration: 3.8, ease: 'power2.inOut' }, 1.2);
+reel.to('.outro', { autoAlpha: 1, y: 0, duration: .55, ease: 'power2.out' }, 7.7);
+reel.call(magicBurst, [], 7.35);
+reel.to('.outro', { autoAlpha: 0, y: -8, duration: .35 }, 9.15);
+reel.to(revealState, { value: 0, duration: .65, ease: 'power2.in' }, 9.35);
+reel.to(camera.position, { y: 5.4, z: 22.5, duration: .65, ease: 'power2.in' }, 9.35);
 animate();
