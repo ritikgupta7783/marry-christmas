@@ -99,17 +99,25 @@ timeline.set(state,{build:0,glow:0,burst:0,fade:0},0);
 timeline.set(particles.material,{opacity:0},0);
 timeline.set('.opening',{autoAlpha:1},0);
 timeline.set('.closing',{autoAlpha:0},0);
+timeline.set('.wish',{autoAlpha:0,y:14},0);
 timeline.to('.opening',{autoAlpha:0,duration:.45},1.05);
 timeline.to(state,{build:1,duration:2.45,ease:'power3.inOut'},1.0);
 timeline.to(particles.material,{opacity:1,duration:1.1},1.1);
 timeline.to(state,{glow:1,duration:1.6,ease:'power2.out'},2.7);
 timeline.to(camera.position,{z:14.7,y:4.4,duration:4.5,ease:'power2.inOut'},1.3);
+timeline.to('.wish-1',{autoAlpha:1,y:0,duration:.55,ease:'power2.out'},3.35);
+timeline.to('.wish-1',{autoAlpha:0,y:-10,duration:.4},4.55);
+timeline.to('.wish-2',{autoAlpha:1,y:0,duration:.55,ease:'power2.out'},4.85);
+timeline.to('.wish-2',{autoAlpha:0,y:-10,duration:.4},6.05);
+timeline.to('.wish-3',{autoAlpha:1,y:0,duration:.55,ease:'power2.out'},6.3);
+timeline.to('.wish-3',{autoAlpha:0,y:-10,duration:.4},7.45);
 timeline.to(state,{burst:1,duration:.35,yoyo:true,repeat:1,ease:'power2.out'},6.65);
 timeline.to('.closing',{autoAlpha:1,duration:.65},7.4);
 timeline.to(state,{fade:1,duration:.7,ease:'power2.in'},9.15);
 timeline.to(camera.position,{z:19,y:4.5,duration:.7,ease:'power2.in'},9.15);
 timeline.set('.opening',{autoAlpha:1},9.85);
 timeline.set('.closing',{autoAlpha:0},9.85);
+timeline.set('.wish',{autoAlpha:0,y:14},9.85);
 
 const clock=new THREE.Clock();
 function animate(){
