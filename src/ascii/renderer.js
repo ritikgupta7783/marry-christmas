@@ -1,7 +1,7 @@
-const RAMPS={dense:'@%#*+=-:. ',standard:'@#S%?*+;:,. ',blocks:'█▓▒░ ',binary:'10',matrix:'アイウエオカキクケコサシスセソ012345789',pixel:'█▓▒░· '};
-const TINTS={white:'#f4f5f7',green:'#8cff9b',amber:'#ffc36b'};
+const RAMPS={dense:'  .:-~=+*?!7%8@0',standard:'  .:-=+*#%@',blocks:'  ░▒▓█',binary:'  01',matrix:'  アイウエオカキクケコサシスセソ012345789',pixel:'  ·░▒▓█'};
 const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
-export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3};
 export class AsciiRenderer{
  constructor(canvas,video){this.canvas=canvas;this.video=video;this.ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});this.sample=document.createElement('canvas');this.sampleCtx=this.sample.getContext('2d',{willReadFrequently:true});this.settings={...DEFAULTS};this.last=-1;this.frame=0;this.analyser=null;this.audioData=null;this.audioLevel=0}
  update(s){Object.assign(this.settings,s);this.last=-1}
@@ -11,33 +11,35 @@ export class AsciiRenderer{
   if(!force&&Math.abs(v.currentTime-this.last)<.0005)return;this.last=v.currentTime;this.frame++;
   const s=this.settings,style=s.style,cols=Math.max(40,Math.min(240,+s.columns||150)),font=Math.max(5,Math.min(16,+s.font||8)),cw=font*.62,ratio=s.aspectRatio==='9:16'?9/16:s.aspectRatio==='1:1'?1:v.videoWidth/v.videoHeight,rows=Math.max(1,Math.round(cols/ratio*cw/font)),w=Math.round(cols*cw),h=rows*font;
   this.sample.width=cols;this.sample.height=rows;
-  const sourceRatio=v.videoWidth/v.videoHeight;
-  // Always preserve the complete source frame: fit inside the output canvas, never crop.
   this.sampleCtx.fillStyle='#050609';this.sampleCtx.fillRect(0,0,cols,rows);
-  const scale=Math.min(cols/v.videoWidth,rows/v.videoHeight);
-  const drawW=v.videoWidth*scale,drawH=v.videoHeight*scale;
-  const dx=(cols-drawW)/2,dy=(rows-drawH)/2;
-  this.sampleCtx.drawImage(v,dx,dy,drawW,drawH);
-  let beat=0;if(this.analyser&&s.beatSync){this.analyser.getByteFrequencyData(this.audioData);let sum=0,count=0;for(let i=2;i<Math.min(36,this.audioData.length);i++){sum+=this.audioData[i];count++}const raw=count?sum/count/255:0;this.audioLevel=this.audioLevel*.78+raw*.22;beat=this.audioLevel}
-  const px=this.sampleCtx.getImageData(0,0,cols,rows).data;this.canvas.width=w;this.canvas.height=h;
-  const c=this.ctx,bg=style==='terminal'||style==='matrix'?'#020b05':style==='amber'?'#100a02':style==='neon'?'#080414':style==='dither'?'#050505':'#050609';c.fillStyle=bg;c.fillRect(0,0,w,h);c.font='600 '+font+'px "DM Mono",monospace';c.textBaseline='top';
-  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55;
+  const scale=Math.min(cols/v.videoWidth,rows/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale,dx=(cols-dw)/2,dy=(rows-dh)/2;
+  this.sampleCtx.imageSmoothingEnabled=true;this.sampleCtx.imageSmoothingQuality='high';this.sampleCtx.drawImage(v,dx,dy,dw,dh);
+  const image=this.sampleCtx.getImageData(0,0,cols,rows),px=image.data;
+  let beat=0;if(this.analyser&&s.beatSync){this.analyser.getByteFrequencyData(this.audioData);let sum=0,n=0;for(let i=2;i<Math.min(36,this.audioData.length);i++){sum+=this.audioData[i];n++}this.audioLevel=this.audioLevel*.78+(n?sum/n/255:0)*.22;beat=this.audioLevel}
+  const lumAt=(x,y)=>{const i=(clamp(y,0,rows-1)*cols+clamp(x,0,cols-1))*4;return .299*px[i]+.587*px[i+1]+.114*px[i+2]};
+  const meanAt=(x,y)=>{let z=0,n=0;for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-2;xx<=x+2;xx++){z+=lumAt(xx,yy);n++}return z/n};
+  const out=this.ctx;this.canvas.width=w;this.canvas.height=h;out.fillStyle=style==='terminal'||style==='matrix'?'#020b05':style==='amber'?'#100a02':style==='neon'?'#080414':'#050609';out.fillRect(0,0,w,h);
+  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55,boost=+s.detailBoost||1.35,sat=+s.saturation||1.3;
+  out.font='600 '+font+'px "DM Mono",monospace';out.textBaseline='top';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   let sx=x;if(style==='glitch'&&((y+this.frame*3+Math.round(beat*22))%37<2))sx=Math.max(0,Math.min(cols-1,x+((y%2)?3:-3)));
-   const i=(y*cols+sx)*4,r=px[i],g=px[i+1],b=px[i+2];let lum=(.2126*r+.7152*g+.0722*b-128)*contrast+128+brightness+beat*(style==='neon'||style==='glitch'?65:32);lum=Math.max(0,Math.min(255,lum));
-   if(style==='dither'){const threshold=(BAYER[y%4][x%4]-7.5)*15;lum=lum+threshold>128?255:0}
-   if(style==='pixel'){const threshold=(BAYER[y%4][x%4]-7.5)*9;lum=Math.max(0,Math.min(255,lum+threshold))}
-   const ch=ramp[Math.round((1-lum/255)*max)];if(ch===' ')continue;
-   if(style==='neon')c.fillStyle=lum>165?'#ff72d2':lum>90?'#9b8cff':'#48eaff';
-   else if(style==='glitch')c.fillStyle=((x+y+this.frame)%47<2)?'#ff4d8d':(lum>150?'#72fff0':'#9b8cff');
-   else if(style==='dither')c.fillStyle=lum>128?'#f5f2e9':'#090909';
-   else if(style==='amber'||s.color==='amber')c.fillStyle=TINTS.amber;
-   else if(style==='terminal'||style==='matrix'||s.color==='green')c.fillStyle=TINTS.green;
-   else if(s.color==='white')c.fillStyle=TINTS.white;
-   else c.fillStyle='rgb('+r+' '+g+' '+b+')';
-   c.fillText(ch,x*cw,y*font);
+   const i=(y*cols+x)*4,R=px[i],G=px[i+1],B=px[i+2],base=lumAt(x,y),detail=(base-meanAt(x,y))*boost;
+   let lum=clamp((base-128)*contrast+128+detail+brightness+beat*(style==='neon'||style==='glitch'?55:22),0,255);
+   if(style==='dither'||s.charset==='pixel'){lum=lum+(BAYER[y%4][x%4]-7.5)*10;lum=lum>128?255:0}
+   const tone=clamp(lum/255,0,1),ch=ramp[clamp(Math.round(tone*max),0,max)];if(ch===' ')continue;
+   const grey=(R+G+B)/3;let rr=grey+(R-grey)*sat,gg=grey+(G-grey)*sat,bb=grey+(B-grey)*sat;
+   const value=92+tone*163,peak=Math.max(rr,gg,bb,1);rr=clamp(rr/peak*value,0,255)|0;gg=clamp(gg/peak*value,0,255)|0;bb=clamp(bb/peak*value,0,255)|0;
+   if(style==='neon')out.fillStyle=tone>.68?'#ff72d2':tone>.34?'#9b8cff':'#48eaff';
+   else if(style==='glitch')out.fillStyle=((x+y+this.frame)%43<2)?'#ff4d8d':`rgb(${rr} ${gg} ${bb})`;
+   else if(style==='dither')out.fillStyle=tone>.5?'#f5f2e9':'#090909';
+   else if(style==='amber'||s.color==='amber')out.fillStyle='#ffc36b';
+   else if(style==='terminal'||style==='matrix'||s.color==='green')out.fillStyle='#8cff9b';
+   else if(s.color==='white')out.fillStyle='#f4f5f7';
+   else out.fillStyle=`rgb(${rr} ${gg} ${bb})`;
+   out.fillText(ch,x*cw,y*font);
   }
-  if(style==='glitch'){c.fillStyle='#ff4d8d';c.globalAlpha=.16;for(let y=(this.frame*7)%Math.max(1,h);y<h;y+=Math.max(18,font*5))c.fillRect(0,y,w,1);c.globalAlpha=1}
-  if(style==='neon'){const grad=c.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#ff63c8');grad.addColorStop(.5,'#8b7cff');grad.addColorStop(1,'#39eaff');c.globalCompositeOperation='screen';c.globalAlpha=.08;c.fillStyle=grad;c.fillRect(0,0,w,h);c.globalAlpha=1;c.globalCompositeOperation='source-over'}
+  out.save();
+  if(style==='glitch'){out.globalAlpha=.15;out.fillStyle='#ff4d8d';for(let y=(this.frame*7)%Math.max(1,h);y<h;y+=Math.max(18,font*5))out.fillRect(0,y,w,1)}
+  const vignette=out.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.72);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.28)');out.globalAlpha=1;out.fillStyle=vignette;out.fillRect(0,0,w,h);
+  out.restore();
  }
 }
