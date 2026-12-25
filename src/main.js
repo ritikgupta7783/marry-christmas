@@ -68,11 +68,13 @@ function makeGround(){
  for(let i=0;i<28;i++){const r=1.8+Math.random()*3.5,m=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),mat(0xe7efeb,1));m.scale.set(r*.9,.45+Math.random()*.55,r*.7);m.position.set((Math.random()-.5)*42,.0,(Math.random()-.5)*39);add(m);}
 }
 function makePath(){
- const points=worldData.path.points.map(([x,z])=>new THREE.Vector3(x,.015,z));
- const curve=new THREE.CatmullRomCurve3(points);
- const road=new THREE.Mesh(new THREE.TubeGeometry(curve,110,worldData.path.width*.5,8,false),mat(0xc8d8d2,.98));road.position.y=-.12;add(road);
+ const points=worldData.path.points.map(([x,z])=>new THREE.Vector3(x,.025,z));
+ const curve=new THREE.CatmullRomCurve3(points),vertices=[],indices=[],segments=120;
+ for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tangent=curve.getTangent(t).normalize(),side=new THREE.Vector3(tangent.z,0,-tangent.x).normalize().multiplyScalar(worldData.path.width*.5);vertices.push(p.x+side.x,p.y,p.z+side.z,p.x-side.x,p.y,p.z-side.z);if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const road=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc8d8d2,roughness:.98,side:THREE.DoubleSide}));road.receiveShadow=true;add(road);
  // Fine warm glints along the snowy path edges.
- for(let i=0;i<80;i++){const t=i/79,p=curve.getPoint(t),side=curve.getTangent(t).x;for(const s of [-1,1]){const dot=new THREE.Mesh(sphereGeo,new THREE.MeshBasicMaterial({color:0xe5c985}));dot.scale.setScalar(.025+Math.random()*.025);dot.position.set(p.x+s*(1.2+Math.random()*.12),.04,p.z);add(dot);}}
+ for(let i=0;i<80;i++){const t=i/79,p=curve.getPoint(t),side=curve.getTangent(t).normalize(),normal=new THREE.Vector3(side.z,0,-side.x);for(const s of [-1,1]){const dot=new THREE.Mesh(sphereGeo,new THREE.MeshBasicMaterial({color:0xe5c985}));dot.scale.setScalar(.025+Math.random()*.025);dot.position.set(p.x+normal.x*s*(worldData.path.width*.57),.045,p.z+normal.z*s*(worldData.path.width*.57));add(dot);}}
 }
 function makeTree(x,z,height,radius,central=false){
  const group=new THREE.Group();group.position.set(x,0,z);add(group);
