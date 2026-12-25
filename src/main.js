@@ -5,11 +5,12 @@ const canvas = document.querySelector('#world');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#030914');
 scene.fog = new THREE.FogExp2('#030914', 0.018);
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 120);
+const frameWidth = canvas.clientWidth || innerWidth, frameHeight = canvas.clientHeight || innerHeight;
+const camera = new THREE.PerspectiveCamera(38, frameWidth / frameHeight, .1, 120);
 camera.position.set(0, 5.8, 19.5);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(frameWidth, frameHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.35;
@@ -115,10 +116,12 @@ const clock = new THREE.Clock();
 const pointer = new THREE.Vector2();
 let targetX = 0, targetY = 0, zoom = 19.5, burst = 0;
 const revealState = { value: 1 };
+const magicPulse = { value: 0 };
 const raycaster = new THREE.Raycaster();
 const flashLights = [];
 function magicBurst() {
   burst = 1;
+  gsap.to(magicPulse, { value: 1, duration: .18, yoyo: true, repeat: 1, ease: 'power2.out' });
   gsap.to(tree.scale, { x: 1.055, y: 1.055, z: 1.055, duration: .32, yoyo: true, repeat: 1, ease: 'power2.out' });
   bulbs.forEach((b, i) => gsap.fromTo(b.material, { emissiveIntensity: 5.5 }, { emissiveIntensity: 1.7, duration: .8, delay: (i % 30) * .012 }));
   const flash = new THREE.PointLight(0xffd27b, 150, 25); flash.position.set(0, 5, 1); scene.add(flash); flashLights.push(flash);
@@ -144,8 +147,8 @@ function animate() {
   warm.intensity = revealState.value * 85;
   treeGlow.intensity = revealState.value * (58 + Math.sin(t * 1.8) * 12);
   starLight.intensity = revealState.value * 95;
-  tree.scale.setScalar(Math.max(.001, revealState.value));
-  bulbs.forEach((b, i) => { b.material.emissiveIntensity = revealState.value * (b.userData.base + (Math.sin(t * 3.1 + b.userData.phase) + 1) * 1.3); });
+  tree.scale.setScalar(Math.max(.001, revealState.value * (1 + magicPulse.value * .055)));
+  bulbs.forEach((b, i) => { b.material.emissiveIntensity = revealState.value * (1 + magicPulse.value * .8) * (b.userData.base + (Math.sin(t * 3.1 + b.userData.phase) + 1) * 1.3); });
   ornaments.forEach((o, i) => { o.rotation.y = t * (.35 + i % 5 * .08); });
   const p = snow.geometry.attributes.position;
   for (let i = 0; i < snowCount; i++) {
