@@ -23,7 +23,10 @@ export class AsciiRenderer{
   const lumAt=(x,y)=>{const i=(clamp(y,0,rows-1)*cols+clamp(x,0,cols-1))*4;return .299*px[i]+.587*px[i+1]+.114*px[i+2]};
   const meanAt=(x,y)=>{let z=0,n=0;for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-2;xx<=x+2;xx++){z+=lumAt(xx,yy);n++}return z/n};
   const out=this.ctx;this.canvas.width=w;this.canvas.height=h;out.fillStyle=style==='terminal'||style==='matrix'?'#020b05':style==='amber'?'#100a02':style==='neon'?'#080414':'#050609';out.fillRect(0,0,w,h);
-  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55,boost=+s.detailBoost||1.35,sat=+s.saturation||1.3,edgeStrength=(+s.edgeBoost||0)/100;\n  const gray=new Float32Array(cols*rows),edge=new Float32Array(cols*rows);\n  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const p=y*cols+x;gray[p]=lumAt(x,y);const gx=-lumAt(x-1,y-1)-2*lumAt(x-1,y)-lumAt(x-1,y+1)+lumAt(x+1,y-1)+2*lumAt(x+1,y)+lumAt(x+1,y+1);const gy=-lumAt(x-1,y-1)-2*lumAt(x,y-1)-lumAt(x+1,y-1)+lumAt(x-1,y+1)+2*lumAt(x,y+1)+lumAt(x+1,y+1);edge[p]=Math.min(1,Math.hypot(gx,gy)/720);}\n  const errors=s.dither?new Float32Array((cols+2)*(rows+1)):null;
+  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55,boost=+s.detailBoost||1.35,sat=+s.saturation||1.3,edgeStrength=(+s.edgeBoost||0)/100;
+  const gray=new Float32Array(cols*rows),edge=new Float32Array(cols*rows);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const p=y*cols+x;gray[p]=lumAt(x,y);const gx=-lumAt(x-1,y-1)-2*lumAt(x-1,y)-lumAt(x-1,y+1)+lumAt(x+1,y-1)+2*lumAt(x+1,y)+lumAt(x+1,y+1);const gy=-lumAt(x-1,y-1)-2*lumAt(x,y-1)-lumAt(x+1,y-1)+lumAt(x-1,y+1)+2*lumAt(x,y+1)+lumAt(x+1,y+1);edge[p]=Math.min(1,Math.hypot(gx,gy)/720);}
+  const errors=s.dither?new Float32Array((cols+2)*(rows+1)):null;
   out.font='600 '+font+'px "DM Mono",monospace';out.textBaseline='top';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    const i=(y*cols+x)*4,R=px[i],G=px[i+1],B=px[i+2],p=y*cols+x,base=gray[p],detail=(base-meanAt(x,y))*boost;
