@@ -1,4 +1,4 @@
-const RAMPS={dense:'  .:-~=+*?!7%8@0',standard:'  .:-=+*#%@',blocks:'  ░▒▓█',binary:'  01',matrix:'  アイウエオカキクケコサシスセソ012345789',pixel:'  ·░▒▓█'};
+const RAMPS={dense:'  .,:;irsXA253hMHGS#9B&@',standard:'  .:-=+*#%@',blocks:'  ░▒▓█',binary:'  01',matrix:'  アイウエオカキクケコサシスセソ012345789',pixel:'  ·░▒▓█'};
 const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3};
@@ -14,7 +14,7 @@ export class AsciiRenderer{
   this.sampleCtx.fillStyle='#050609';this.sampleCtx.fillRect(0,0,cols,rows);
   const scale=Math.min(cols/v.videoWidth,rows/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale,dx=(cols-dw)/2,dy=(rows-dh)/2;
   this.sampleCtx.imageSmoothingEnabled=true;this.sampleCtx.imageSmoothingQuality='high';this.sampleCtx.drawImage(v,dx,dy,dw,dh);
-  const image=this.sampleCtx.getImageData(0,0,cols,rows),px=image.data;
+  const image=this.sampleCtx.getImageData(0,0,cols,rows),px=image.data;\n  // Per-frame percentile levels prevent dim footage from collapsing into a few glyphs.\n  const histogram=new Uint32Array(256);for(let i=0;i<px.length;i+=4)histogram[Math.round(.299*px[i]+.587*px[i+1]+.114*px[i+2])]++;\n  const total=cols*rows, percentile=p=>{let n=0;for(let k=0;k<256;k++){n+=histogram[k];if(n>=total*p)return k}return 255};\n  const black=percentile(.035),white=Math.max(black+32,percentile(.965));
   let beat=0;if(this.analyser&&s.beatSync){this.analyser.getByteFrequencyData(this.audioData);let sum=0,n=0;for(let i=2;i<Math.min(36,this.audioData.length);i++){sum+=this.audioData[i];n++}this.audioLevel=this.audioLevel*.78+(n?sum/n/255:0)*.22;beat=this.audioLevel}
   const lumAt=(x,y)=>{const i=(clamp(y,0,rows-1)*cols+clamp(x,0,cols-1))*4;return .299*px[i]+.587*px[i+1]+.114*px[i+2]};
   const meanAt=(x,y)=>{let z=0,n=0;for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-2;xx<=x+2;xx++){z+=lumAt(xx,yy);n++}return z/n};
@@ -23,11 +23,11 @@ export class AsciiRenderer{
   out.font='600 '+font+'px "DM Mono",monospace';out.textBaseline='top';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    const i=(y*cols+x)*4,R=px[i],G=px[i+1],B=px[i+2],base=lumAt(x,y),detail=(base-meanAt(x,y))*boost;
-   let lum=clamp((base-128)*contrast+128+detail+brightness+beat*(style==='neon'||style==='glitch'?55:22),0,255);
+   const leveled=clamp((base-black)*255/(white-black),0,255);\n   let lum=clamp((leveled-128)*contrast+128+detail*1.18+brightness+beat*(style==='neon'||style==='glitch'?55:22),0,255);
    if(style==='dither'||s.charset==='pixel'){lum=lum+(BAYER[y%4][x%4]-7.5)*10;lum=lum>128?255:0}
-   const tone=clamp(lum/255,0,1),ch=ramp[clamp(Math.round(tone*max),0,max)];if(ch===' ')continue;
+   const tone=clamp(lum/255,0,1),ch=ramp[clamp(Math.round(Math.pow(tone,.88)*max),0,max)];if(ch===' ')continue;
    const grey=(R+G+B)/3;let rr=grey+(R-grey)*sat,gg=grey+(G-grey)*sat,bb=grey+(B-grey)*sat;
-   const value=92+tone*163,peak=Math.max(rr,gg,bb,1);rr=clamp(rr/peak*value,0,255)|0;gg=clamp(gg/peak*value,0,255)|0;bb=clamp(bb/peak*value,0,255)|0;
+   const value=70+tone*185,peak=Math.max(rr,gg,bb,1);rr=clamp(rr/peak*value,0,255)|0;gg=clamp(gg/peak*value,0,255)|0;bb=clamp(bb/peak*value,0,255)|0;
    if(style==='neon')out.fillStyle=tone>.68?'#ff72d2':tone>.34?'#9b8cff':'#48eaff';
    else if(style==='glitch')out.fillStyle=((x+y+this.frame)%43<2)?'#ff4d8d':`rgb(${rr} ${gg} ${bb})`;
    else if(style==='dither')out.fillStyle=tone>.5?'#f5f2e9':'#090909';
