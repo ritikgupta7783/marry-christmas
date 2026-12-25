@@ -1,7 +1,7 @@
 const RAMPS={dense:'  .,:;irsXA253hMHGS#9B&@',standard:'  .:-=+*#%@',blocks:'  ░▒▓█',binary:'  01',matrix:'  アイウエオカキクケコサシスセソ012345789',pixel:'  ·░▒▓█'};
 const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3};
+export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3,rotation:0};
 export class AsciiRenderer{
  constructor(canvas,video){this.canvas=canvas;this.video=video;this.ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});this.sample=document.createElement('canvas');this.sampleCtx=this.sample.getContext('2d',{willReadFrequently:true});this.settings={...DEFAULTS};this.last=-1;this.frame=0;this.analyser=null;this.audioData=null;this.audioLevel=0}
  update(s){Object.assign(this.settings,s);this.last=-1}
@@ -41,5 +41,13 @@ export class AsciiRenderer{
   if(style==='glitch'){out.globalAlpha=.15;out.fillStyle='#ff4d8d';for(let y=(this.frame*7)%Math.max(1,h);y<h;y+=Math.max(18,font*5))out.fillRect(0,y,w,1)}
   const vignette=out.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.72);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.28)');out.globalAlpha=1;out.fillStyle=vignette;out.fillRect(0,0,w,h);
   out.restore();
+  const rotation=((Number(s.rotation)||0)%360+360)%360;
+  if(rotation){
+   const temp=document.createElement('canvas'),tc=temp.getContext('2d');
+   if(rotation===90||rotation===270){temp.width=this.canvas.height;temp.height=this.canvas.width}
+   else{temp.width=this.canvas.width;temp.height=this.canvas.height}
+   tc.translate(temp.width/2,temp.height/2);tc.rotate(rotation*Math.PI/180);tc.drawImage(this.canvas,-this.canvas.width/2,-this.canvas.height/2);
+   this.canvas.width=temp.width;this.canvas.height=temp.height;this.ctx.drawImage(temp,0,0);
+  }
  }
 }
