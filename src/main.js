@@ -163,7 +163,8 @@ function playJourney(){
   $('journey-label').style.opacity='0';$('interaction-hint').classList.add('show');$('finale').classList.add('show');
   for(let i=0;i<4;i++)setTimeout(()=>firework(new THREE.Vector3((Math.random()-.5)*15,5+Math.random()*7,-5-Math.random()*5)),i*650);
  }});
- stages.forEach(s=>tl.to(camera,s.duration,{...s.proxy,ease:s.ease,onUpdate:s.onUpdate,onStart:s.onStart},'>'));
+ const cameraState={x:camera.position.x,y:camera.position.y,z:camera.position.z,tx:0,ty:0,tz:0};
+ stages.forEach(s=>tl.to(cameraState,{...s.proxy,duration:s.duration,ease:s.ease,onUpdate:()=>{camera.position.set(cameraState.x,cameraState.y,cameraState.z);camera.lookAt(cameraState.tx,cameraState.ty,cameraState.tz);},onStart:s.onStart},'>'));
  cameraTimeline=tl;
 }
 function begin(){
