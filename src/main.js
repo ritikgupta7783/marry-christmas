@@ -227,10 +227,16 @@ function onPointerDown(e){
 }
 function onPointerMove(e){
  if(!activePointers.has(e.pointerId))return;
- const previous=activePointers.get(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(activePointers.size>=2){const pts=[...activePointers.values()];const next=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(pinchDistance>0){spherical.radius=THREE.MathUtils.clamp(spherical.radius*(pinchDistance/Math.max(next,1)),8,46);updateCameraFromSpherical();}pinchDistance=next;return;}
+ const before=[...activePointers.values()];
+ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(activePointers.size>=2){
+  const after=[...activePointers.values()],prevMid={x:(before[0].x+before[1].x)/2,y:(before[0].y+before[1].y)/2},nextMid={x:(after[0].x+after[1].x)/2,y:(after[0].y+after[1].y)/2};
+  const next=Math.hypot(after[0].x-after[1].x,after[0].y-after[1].y);
+  if(pinchDistance>0){spherical.radius=THREE.MathUtils.clamp(spherical.radius*(pinchDistance/Math.max(next,1)),8,46);const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1),scale=spherical.radius*.0015;cameraTarget.addScaledVector(right,-(nextMid.x-prevMid.x)*scale);cameraTarget.addScaledVector(up,(nextMid.y-prevMid.y)*scale);cameraTarget.y=THREE.MathUtils.clamp(cameraTarget.y,-1,12);updateCameraFromSpherical();}
+  pinchDistance=next;return;
+ }
  if(!lastPointer){lastPointer={x:e.clientX,y:e.clientY};return;}
- const distance=Math.hypot(e.clientX-activeDrag?.startX||0,e.clientY-activeDrag?.startY||0);
+ const distance=activeDrag?Math.hypot(e.clientX-activeDrag.startX,e.clientY-activeDrag.startY):0;
  if(activeDrag&&distance>6)activeDrag.moved=true;
  beginCameraControl(e);lastPointer={x:e.clientX,y:e.clientY};
 }
