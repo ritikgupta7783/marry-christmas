@@ -1,7 +1,7 @@
 const RAMPS={dense:'  .,:;irsXA253hMHGS#9B&@',standard:'  .:-=+*#%@',blocks:'  ░▒▓█',binary:'  01',matrix:'  アイウエオカキクケコサシスセソ012345789',pixel:'  ·░▒▓█'};
 const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3,rotation:0};
+export const DEFAULTS={style:'cinematic',color:'original',charset:'dense',columns:150,font:8,brightness:0,contrast:100,aspectRatio:'source',beatSync:true,detailBoost:1.35,saturation:1.3,rotation:0,edgeBoost:45,dither:false};
 export class AsciiRenderer{
  constructor(canvas,video){this.canvas=canvas;this.video=video;this.ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});this.sample=document.createElement('canvas');this.sampleCtx=this.sample.getContext('2d',{willReadFrequently:true});this.settings={...DEFAULTS};this.last=-1;this.frame=0;this.analyser=null;this.audioData=null;this.audioLevel=0}
  update(s){Object.assign(this.settings,s);this.last=-1}
@@ -23,12 +23,12 @@ export class AsciiRenderer{
   const lumAt=(x,y)=>{const i=(clamp(y,0,rows-1)*cols+clamp(x,0,cols-1))*4;return .299*px[i]+.587*px[i+1]+.114*px[i+2]};
   const meanAt=(x,y)=>{let z=0,n=0;for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-2;xx<=x+2;xx++){z+=lumAt(xx,yy);n++}return z/n};
   const out=this.ctx;this.canvas.width=w;this.canvas.height=h;out.fillStyle=style==='terminal'||style==='matrix'?'#020b05':style==='amber'?'#100a02':style==='neon'?'#080414':'#050609';out.fillRect(0,0,w,h);
-  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55,boost=+s.detailBoost||1.35,sat=+s.saturation||1.3;
+  const ramp=RAMPS[s.charset]||RAMPS.dense,max=ramp.length-1,contrast=+s.contrast/100,brightness=+s.brightness*2.55,boost=+s.detailBoost||1.35,sat=+s.saturation||1.3,edgeStrength=(+s.edgeBoost||0)/100;\n  const gray=new Float32Array(cols*rows),edge=new Float32Array(cols*rows);\n  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const p=y*cols+x;gray[p]=lumAt(x,y);const gx=-lumAt(x-1,y-1)-2*lumAt(x-1,y)-lumAt(x-1,y+1)+lumAt(x+1,y-1)+2*lumAt(x+1,y)+lumAt(x+1,y+1);const gy=-lumAt(x-1,y-1)-2*lumAt(x,y-1)-lumAt(x+1,y-1)+lumAt(x-1,y+1)+2*lumAt(x,y+1)+lumAt(x+1,y+1);edge[p]=Math.min(1,Math.hypot(gx,gy)/720);}\n  const errors=s.dither?new Float32Array((cols+2)*(rows+1)):null;
   out.font='600 '+font+'px "DM Mono",monospace';out.textBaseline='top';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   const i=(y*cols+x)*4,R=px[i],G=px[i+1],B=px[i+2],base=lumAt(x,y),detail=(base-meanAt(x,y))*boost;
+   const i=(y*cols+x)*4,R=px[i],G=px[i+1],B=px[i+2],p=y*cols+x,base=gray[p],detail=(base-meanAt(x,y))*boost;
    const leveled=clamp((base-black)*255/(white-black),0,255);
-   let lum=clamp((leveled-128)*contrast+128+detail*1.18+brightness+beat*(style==='neon'||style==='glitch'?55:22),0,255);
+   let lum=clamp((leveled-128)*contrast+128+detail*1.18+brightness+edge[p]*edgeStrength*105+beat*(style==='neon'||style==='glitch'?55:22),0,255);
    if(style==='dither'||s.charset==='pixel'){lum=lum+(BAYER[y%4][x%4]-7.5)*10;lum=lum>128?255:0}
    const tone=clamp(lum/255,0,1),ch=ramp[clamp(Math.round(Math.pow(tone,.88)*max),0,max)];if(ch===' ')continue;
    const grey=(R+G+B)/3;let rr=grey+(R-grey)*sat,gg=grey+(G-grey)*sat,bb=grey+(B-grey)*sat;
