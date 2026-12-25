@@ -195,7 +195,7 @@ function onPointerUp(e){
  pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);
  const hits=raycaster.intersectObjects(interactables,false);
  if(hits.length){const obj=hits[0].object,d=obj.userData;
-  if(d.kind==='gift'){obj.parent.parent.scale.setScalar(1);gsap.to(obj.parent.parent.rotation,{y:obj.parent.parent.rotation.y+Math.PI*2,duration:1.2,ease:'back.out(1.4)'});burstAt(hits[0].point,0xffd58a,65);openWish(d.wish,'🎁');}
+  if(d.kind==='gift'){const giftGroup=obj.parent;gsap.to(giftGroup.rotation,{y:giftGroup.rotation.y+Math.PI*2,duration:1.2,ease:'back.out(1.4)'});gsap.fromTo(giftGroup.position,{y:giftGroup.position.y},{y:giftGroup.position.y+.55,duration:.55,yoyo:true,repeat:1,ease:'sine.inOut'});burstAt(hits[0].point,0xffd58a,65);openWish(d.wish,'🎁');}
   else if(d.kind==='tree'||d.kind==='star'){pulseTree();if(d.kind==='star')openWish('May every little hope find its way into the light.','✧');}
   else if(d.kind==='lantern'){d.light.intensity=11;gsap.to(d.light,{intensity:4.2,duration:2});d.glow.material.color.setHex(0xfff0b7);burstAt(hits[0].point,0xffd58a,45);}
   else if(d.kind==='lake'){burstAt(hits[0].point,0x9ce7ee,100);openWish('May life bring you calm waters and beautiful reflections.','❄');}
