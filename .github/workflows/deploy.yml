@@ -1,4 +1,4 @@
-name: Deploy CHRISTMAS.EXE to GitHub Pages
+name: Build and deploy ASCII MOTION
 on:
   push:
     branches: [main]
@@ -15,14 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Generate the Christmas world with Python
-        run: python tools/generate_world.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm install
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

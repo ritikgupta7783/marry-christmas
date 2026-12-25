@@ -1,0 +1,12 @@
+# ASCII MOTION
+
+Convert short videos into living typography in your browser.
+
+Run locally: npm install && npm run dev
+Build: npm run build
+
+Features: local MP4/MOV/WebM upload (30 seconds, 250 MB); live frame-by-frame ASCII preview; original color, monochrome, green and amber modes; cinematic, terminal, minimal and matrix presets; density, font size, brightness and contrast controls; playback, seeking, speed, loop and original comparison; MP4 export through canvas capture and FFmpeg.wasm H.264/AAC transcoding.
+
+Export requires a recent Chrome or Edge browser and an internet connection for the first FFmpeg WebAssembly download. The app does not upload source video to an application server. Export records the ASCII canvas in real time, so a 30-second source takes at least 30 seconds plus encoding. Audio is included when the source has an audio track and browser capture exposes it. Browser memory limits may require lower FPS or fewer columns.
+
+GitHub Pages base path remains /marry-christmas/ until the repository is renamed; update vite.config.js after renaming if required.
